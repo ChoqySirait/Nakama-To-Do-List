@@ -200,6 +200,22 @@
         </div>
     </div>
 
+    <div id="confirm-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title" aria-describedby="confirm-modal-message">
+        <div class="modal-card confirm-modal-card">
+            <button type="button" id="confirm-close-btn" class="close-modal" aria-label="Tutup dialog">&times;</button>
+            <div class="confirm-icon-wrapper" aria-hidden="true">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <h2 id="confirm-modal-title">Konfirmasi Hapus</h2>
+            <p id="confirm-modal-message" class="confirm-message"></p>
+            <div id="confirm-task-preview" class="confirm-task-preview hidden"></div>
+            <div class="confirm-actions">
+                <button type="button" id="confirm-cancel-btn" class="btn-secondary">Batal</button>
+                <button type="button" id="confirm-accept-btn" class="btn-danger">Hapus</button>
+            </div>
+        </div>
+    </div>
+
     <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
     <p class="watermark">Roronoa Choqy S ⚔︎</p>
 

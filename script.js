@@ -38,6 +38,14 @@ const rewardTitle = document.getElementById('reward-title');
 const rewardDesc = document.getElementById('reward-desc');
 const rewardLink = document.getElementById('reward-link');
 
+const confirmModal = document.getElementById('confirm-modal');
+const confirmCloseBtn = document.getElementById('confirm-close-btn');
+const confirmModalTitle = document.getElementById('confirm-modal-title');
+const confirmModalMessage = document.getElementById('confirm-modal-message');
+const confirmTaskPreview = document.getElementById('confirm-task-preview');
+const confirmCancelBtn = document.getElementById('confirm-cancel-btn');
+const confirmAcceptBtn = document.getElementById('confirm-accept-btn');
+
 const STORAGE_KEY = 'tasks_nakama_v2';
 const RECOVERY_STORAGE_KEY = 'tasks_nakama_v2_recovery';
 const MAX_TASK_LENGTH = 200;
@@ -54,6 +62,8 @@ let shouldFocusEditInput = false;
 let lastRenderedDateKey = '';
 let deadlineRefreshTimerId = null;
 let isDeadlineRefreshInitialized = false;
+let pendingConfirmAction = null;
+let lastFocusedBeforeConfirm = null;
 
 // Game Variables
 let gameLoopId, gameTimerId;
@@ -810,7 +820,7 @@ function createTaskElement(task) {
 
     checkBtn.addEventListener('click', () => toggleTask(task.id));
     editBtn.addEventListener('click', () => startEditTask(task));
-    deleteBtn.addEventListener('click', () => deleteTask(task.id));
+    deleteBtn.addEventListener('click', () => requestDeleteTask(task));
     li.addEventListener('dragstart', (e) => {
         if (li.classList.contains('editing') || currentSort !== 'manual') {
             if (e && typeof e.preventDefault === 'function') e.preventDefault();
@@ -888,17 +898,81 @@ function toggleTask(id) {
     }
 }
 
+function openConfirmDialog({ title, message, previewText = '', confirmLabel = 'Hapus', onConfirm }) {
+    if (!confirmModal) {
+        if (typeof onConfirm === 'function') onConfirm();
+        return;
+    }
+
+    lastFocusedBeforeConfirm = document.activeElement || null;
+    confirmModalTitle.textContent = title;
+    confirmModalMessage.textContent = message;
+
+    if (previewText) {
+        confirmTaskPreview.textContent = previewText;
+        confirmTaskPreview.classList.remove('hidden');
+    } else {
+        confirmTaskPreview.textContent = '';
+        confirmTaskPreview.classList.add('hidden');
+    }
+
+    confirmAcceptBtn.textContent = confirmLabel;
+    pendingConfirmAction = typeof onConfirm === 'function' ? onConfirm : null;
+    confirmModal.classList.remove('hidden');
+
+    if (confirmCancelBtn && typeof confirmCancelBtn.focus === 'function') {
+        confirmCancelBtn.focus();
+    }
+}
+
+function closeConfirmDialog() {
+    if (!confirmModal) return;
+    confirmModal.classList.add('hidden');
+    pendingConfirmAction = null;
+    if (lastFocusedBeforeConfirm && typeof lastFocusedBeforeConfirm.focus === 'function') {
+        lastFocusedBeforeConfirm.focus();
+    }
+    lastFocusedBeforeConfirm = null;
+}
+
+function requestDeleteTask(task) {
+    openConfirmDialog({
+        title: 'Hapus Misi?',
+        message: 'Apakah kamu yakin ingin menghapus misi ini dari logbook?',
+        previewText: task.text,
+        confirmLabel: 'Hapus',
+        onConfirm: () => deleteTask(task.id)
+    });
+}
+
 function deleteTask(id) {
     const tasks = getTasks();
     const remaining = tasks.filter(t => t.id !== id);
-    if (remaining.length === tasks.length) return;
-    if (!saveTasks(remaining)) return;
+    if (remaining.length === tasks.length) return false;
+    if (!saveTasks(remaining)) return false;
 
     if (editingState && editingState.id === id) {
         editingState = null;
     }
     renderTasks();
     showToast('Misi dihapus dari logbook.', 'fa-trash');
+    return true;
+}
+
+function clearCompletedTasks() {
+    const tasks = getTasks();
+    const active = tasks.filter(t => !t.completed);
+    if (active.length === tasks.length) {
+        showToast('Tidak ada misi selesai untuk dibersihkan.', 'fa-compass');
+        return false;
+    }
+    if (!saveTasks(active)) return false;
+    if (editingState && !active.some(t => t.id === editingState.id)) {
+        editingState = null;
+    }
+    renderTasks();
+    showToast('Misi selesai telah dibersihkan!', 'fa-broom');
+    return true;
 }
 
 function updateProgress(tasks) {
@@ -1226,16 +1300,37 @@ filterBtns.forEach(btn => {
 
 clearCompletedBtn.addEventListener('click', () => {
     const tasks = getTasks();
-    const active = tasks.filter(t => !t.completed);
-    if (active.length === tasks.length) {
+    const completedCount = tasks.filter(t => t.completed).length;
+    if (completedCount === 0) {
         return showToast('Tidak ada misi selesai untuk dibersihkan.', 'fa-compass');
     }
-    if (!saveTasks(active)) return;
-    if (editingState && !active.some(t => t.id === editingState.id)) {
-        editingState = null;
+    openConfirmDialog({
+        title: 'Bersihkan Misi Selesai?',
+        message: `Anda akan menghapus ${completedCount} misi yang telah selesai. Tindakan ini tidak dapat dibatalkan.`,
+        confirmLabel: 'Hapus',
+        onConfirm: () => clearCompletedTasks()
+    });
+});
+
+if (confirmCancelBtn) confirmCancelBtn.addEventListener('click', closeConfirmDialog);
+if (confirmCloseBtn) confirmCloseBtn.addEventListener('click', closeConfirmDialog);
+if (confirmAcceptBtn) {
+    confirmAcceptBtn.addEventListener('click', () => {
+        const action = pendingConfirmAction;
+        closeConfirmDialog();
+        if (typeof action === 'function') action();
+    });
+}
+if (confirmModal) {
+    confirmModal.addEventListener('click', (e) => {
+        if (e.target === confirmModal) closeConfirmDialog();
+    });
+}
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && confirmModal && !confirmModal.classList.contains('hidden')) {
+        e.preventDefault();
+        closeConfirmDialog();
     }
-    renderTasks();
-    showToast('Misi selesai telah dibersihkan!', 'fa-broom');
 });
 
 treasureIconBtn.addEventListener('click', openTreasureModal);
