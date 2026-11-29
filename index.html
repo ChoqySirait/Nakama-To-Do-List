@@ -149,9 +149,13 @@
             </footer>
 
             <div class="backup-bar" aria-label="Cadangan Data">
-                <button type="button" id="export-backup-btn" class="backup-btn">
+                <button type="button" id="export-backup-btn" class="backup-btn" title="Unduh seluruh misi sebagai file JSON">
                     <i class="fa-solid fa-download" aria-hidden="true"></i> Ekspor Cadangan
                 </button>
+                <button type="button" id="import-backup-btn" class="backup-btn" title="Impor dan gabungkan misi dari file cadangan JSON">
+                    <i class="fa-solid fa-file-import" aria-hidden="true"></i> Impor Cadangan
+                </button>
+                <input type="file" id="import-file-input" class="visually-hidden" accept=".json,application/json" aria-label="Pilih file cadangan JSON untuk digabungkan dengan tugas yang ada">
             </div>
         </main>
     </div>
@@ -218,6 +222,23 @@
             <div class="confirm-actions">
                 <button type="button" id="confirm-cancel-btn" class="btn-secondary">Batal</button>
                 <button type="button" id="confirm-accept-btn" class="btn-danger">Hapus</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="import-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="import-modal-title" aria-describedby="import-summary">
+        <div class="modal-card import-modal-card">
+            <button type="button" id="import-close-btn" class="close-modal" aria-label="Tutup pratinjau impor">&times;</button>
+            <div class="import-icon-wrapper" aria-hidden="true">
+                <i class="fa-solid fa-file-import"></i>
+            </div>
+            <h2 id="import-modal-title">Pratinjau Impor Cadangan</h2>
+            <div id="import-status-badge" class="import-status-badge"></div>
+            <p id="import-summary" class="import-summary"></p>
+            <p class="import-merge-note">Mode gabung (merge): tugas yang sudah ada tetap dipertahankan dan tidak akan ditimpa.</p>
+            <div class="import-actions">
+                <button type="button" id="import-cancel-btn" class="btn-secondary">Batal</button>
+                <button type="button" id="import-confirm-btn" class="btn-primary">Impor Sekarang</button>
             </div>
         </div>
     </div>

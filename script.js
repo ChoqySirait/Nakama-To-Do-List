@@ -46,6 +46,14 @@ const confirmTaskPreview = document.getElementById('confirm-task-preview');
 const confirmCancelBtn = document.getElementById('confirm-cancel-btn');
 const confirmAcceptBtn = document.getElementById('confirm-accept-btn');
 const exportBackupBtn = document.getElementById('export-backup-btn');
+const importBackupBtn = document.getElementById('import-backup-btn');
+const importFileInput = document.getElementById('import-file-input');
+const importModal = document.getElementById('import-modal');
+const importCloseBtn = document.getElementById('import-close-btn');
+const importStatusBadge = document.getElementById('import-status-badge');
+const importSummary = document.getElementById('import-summary');
+const importCancelBtn = document.getElementById('import-cancel-btn');
+const importConfirmBtn = document.getElementById('import-confirm-btn');
 
 const STORAGE_KEY = 'tasks_nakama_v2';
 const RECOVERY_STORAGE_KEY = 'tasks_nakama_v2_recovery';
@@ -54,6 +62,7 @@ const VALID_PRIORITIES = new Set(['low', 'medium', 'high']);
 const PRIORITY_WEIGHT = { high: 3, medium: 2, low: 1 };
 const BACKUP_FORMAT = 'nakama-todo-backup';
 const BACKUP_VERSION = 1;
+const MAX_BACKUP_FILE_BYTES = 2 * 1024 * 1024;
 
 let currentFilter = 'all';
 let searchQuery = '';
@@ -67,6 +76,8 @@ let deadlineRefreshTimerId = null;
 let isDeadlineRefreshInitialized = false;
 let pendingConfirmAction = null;
 let lastFocusedBeforeConfirm = null;
+let pendingImportState = null;
+let lastFocusedBeforeImport = null;
 
 // Game Variables
 let gameLoopId, gameTimerId;
@@ -1035,6 +1046,238 @@ function exportTasksToJson() {
     }
 }
 
+function validateBackupTask(item, seenIds) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) {
+        return { error: 'Terdapat item tugas dengan struktur tidak valid.' };
+    }
+
+    const id = typeof item.id === 'string' ? item.id.trim() : '';
+    if (!id) {
+        return { error: 'Terdapat tugas dengan ID kosong atau tidak valid.' };
+    }
+
+    if (seenIds.has(id)) {
+        return { error: `Terdapat ID tugas duplikat dalam file cadangan (${id}).` };
+    }
+    seenIds.add(id);
+
+    if (typeof item.text !== 'string') {
+        return { error: `Teks tugas untuk ID ${id} harus berupa string.` };
+    }
+    const text = item.text.trim();
+    if (!text) {
+        return { error: `Teks tugas untuk ID ${id} tidak boleh kosong.` };
+    }
+    if (text.length > MAX_TASK_LENGTH) {
+        return { error: `Teks tugas untuk ID ${id} melebihi batas ${MAX_TASK_LENGTH} karakter.` };
+    }
+
+    if (!VALID_PRIORITIES.has(item.priority)) {
+        return { error: `Prioritas tugas untuk ID ${id} tidak valid (harus low, medium, atau high).` };
+    }
+
+    if (typeof item.dueDate !== 'string' || !isValidDateInput(item.dueDate.trim())) {
+        return { error: `Tanggal tenggat waktu untuk ID ${id} tidak valid.` };
+    }
+
+    if (typeof item.completed !== 'boolean') {
+        return { error: `Status completed untuk ID ${id} harus berupa boolean.` };
+    }
+
+    return {
+        task: {
+            id,
+            text,
+            priority: item.priority,
+            dueDate: item.dueDate.trim(),
+            completed: item.completed
+        }
+    };
+}
+
+function parseAndValidateBackupJson(rawText) {
+    if (typeof rawText !== 'string' || !rawText.trim()) {
+        return { valid: false, error: 'File cadangan kosong.' };
+    }
+
+    let parsed;
+    try {
+        parsed = JSON.parse(rawText);
+    } catch (e) {
+        return { valid: false, error: 'File JSON rusak atau tidak dapat diparsing.' };
+    }
+
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        return { valid: false, error: 'Struktur file cadangan tidak valid.' };
+    }
+
+    if (parsed.format !== BACKUP_FORMAT) {
+        return { valid: false, error: 'Format file cadangan tidak dikenali.' };
+    }
+
+    if (parsed.version !== BACKUP_VERSION) {
+        return { valid: false, error: `Versi cadangan (${String(parsed.version)}) tidak didukung.` };
+    }
+
+    if (!Array.isArray(parsed.tasks)) {
+        return { valid: false, error: 'Daftar tugas pada file cadangan harus berupa array.' };
+    }
+
+    const validatedTasks = [];
+    const seenIds = new Set();
+    for (const item of parsed.tasks) {
+        const result = validateBackupTask(item, seenIds);
+        if (result.error) {
+            return { valid: false, error: result.error };
+        }
+        validatedTasks.push(result.task);
+    }
+
+    return { valid: true, tasks: validatedTasks };
+}
+
+function openImportPreviewModal({ valid, summaryText, badgeText, canConfirm }) {
+    if (!importModal) return;
+    lastFocusedBeforeImport = document.activeElement || null;
+
+    importStatusBadge.textContent = badgeText;
+    importStatusBadge.className = `import-status-badge ${valid ? 'is-valid' : 'is-invalid'}`;
+    importSummary.textContent = summaryText;
+    importConfirmBtn.disabled = !canConfirm;
+
+    importModal.classList.remove('hidden');
+    if (canConfirm && typeof importConfirmBtn.focus === 'function') {
+        importConfirmBtn.focus();
+    } else if (importCancelBtn && typeof importCancelBtn.focus === 'function') {
+        importCancelBtn.focus();
+    }
+}
+
+function closeImportPreviewModal() {
+    if (!importModal) return;
+    importModal.classList.add('hidden');
+    pendingImportState = null;
+    if (lastFocusedBeforeImport && typeof lastFocusedBeforeImport.focus === 'function') {
+        lastFocusedBeforeImport.focus();
+    }
+    lastFocusedBeforeImport = null;
+}
+
+function processBackupContent(rawText) {
+    const validation = parseAndValidateBackupJson(rawText);
+    if (!validation.valid) {
+        pendingImportState = null;
+        showToast(validation.error, 'fa-exclamation-triangle');
+        openImportPreviewModal({
+            valid: false,
+            badgeText: 'Validasi Gagal',
+            summaryText: validation.error,
+            canConfirm: false
+        });
+        return false;
+    }
+
+    const currentTasks = getTasks();
+    const existingIds = new Set(currentTasks.map(t => t.id));
+    const newTasks = [];
+    let skippedCount = 0;
+
+    for (const task of validation.tasks) {
+        if (existingIds.has(task.id)) {
+            skippedCount += 1;
+        } else {
+            newTasks.push(task);
+        }
+    }
+
+    const totalInBackup = validation.tasks.length;
+    pendingImportState = {
+        totalInBackup,
+        newTasks,
+        skippedCount
+    };
+
+    const summaryText = totalInBackup === 0
+        ? 'Backup valid, namun tidak berisi tugas apa pun (0 tugas).'
+        : `Backup berisi ${totalInBackup} tugas. Sebanyak ${newTasks.length} tugas baru akan ditambahkan, sedangkan ${skippedCount} tugas dengan ID yang sudah tersedia akan dilewati.`;
+
+    openImportPreviewModal({
+        valid: true,
+        badgeText: 'File Cadangan Valid',
+        summaryText,
+        canConfirm: newTasks.length > 0
+    });
+    return true;
+}
+
+function readFileAsText(file) {
+    if (typeof file.text === 'function') {
+        return file.text();
+    }
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ''));
+        reader.onerror = () => reject(new Error('Gagal membaca file.'));
+        reader.readAsText(file);
+    });
+}
+
+async function handleImportFileSelected(file) {
+    if (!file) return false;
+
+    if (typeof file.size === 'number' && file.size > MAX_BACKUP_FILE_BYTES) {
+        const errMsg = 'Ukuran file cadangan melebihi batas maksimal 2 MB.';
+        showToast(errMsg, 'fa-exclamation-triangle');
+        openImportPreviewModal({
+            valid: false,
+            badgeText: 'File Terlalu Besar',
+            summaryText: errMsg,
+            canConfirm: false
+        });
+        return false;
+    }
+
+    try {
+        const rawText = await readFileAsText(file);
+        return processBackupContent(rawText);
+    } catch (e) {
+        const errMsg = 'Gagal membaca file cadangan.';
+        showToast(errMsg, 'fa-exclamation-triangle');
+        openImportPreviewModal({
+            valid: false,
+            badgeText: 'Gagal Membaca File',
+            summaryText: errMsg,
+            canConfirm: false
+        });
+        return false;
+    }
+}
+
+function confirmImportMerge() {
+    if (!pendingImportState || pendingImportState.newTasks.length === 0) return false;
+
+    const currentTasks = getTasks();
+    const existingIds = new Set(currentTasks.map(t => t.id));
+    const tasksToAppend = pendingImportState.newTasks.filter(t => !existingIds.has(t.id));
+    const skippedCount = pendingImportState.totalInBackup - tasksToAppend.length;
+
+    if (tasksToAppend.length === 0) {
+        closeImportPreviewModal();
+        showToast('Semua tugas dari cadangan sudah tersedia.', 'fa-compass');
+        return false;
+    }
+
+    const mergedTasks = [...currentTasks, ...tasksToAppend];
+    if (!saveTasks(mergedTasks)) {
+        return false;
+    }
+
+    closeImportPreviewModal();
+    renderTasks();
+    showToast(`Impor selesai: ${tasksToAppend.length} tugas baru ditambahkan, ${skippedCount} dilewati.`, 'fa-file-import');
+    return true;
+}
+
 function updateProgress(tasks) {
     const total = tasks.length;
     const completed = tasks.filter(t => t.completed).length;
@@ -1390,11 +1633,35 @@ document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && confirmModal && !confirmModal.classList.contains('hidden')) {
         e.preventDefault();
         closeConfirmDialog();
+    } else if (e.key === 'Escape' && importModal && !importModal.classList.contains('hidden')) {
+        e.preventDefault();
+        closeImportPreviewModal();
     }
 });
 
 if (exportBackupBtn) {
     exportBackupBtn.addEventListener('click', exportTasksToJson);
+}
+
+if (importBackupBtn && importFileInput) {
+    importBackupBtn.addEventListener('click', () => {
+        importFileInput.value = '';
+        importFileInput.click();
+    });
+    importFileInput.addEventListener('change', async (e) => {
+        const file = e.target && e.target.files ? e.target.files[0] : null;
+        await handleImportFileSelected(file);
+        importFileInput.value = '';
+    });
+}
+
+if (importCancelBtn) importCancelBtn.addEventListener('click', closeImportPreviewModal);
+if (importCloseBtn) importCloseBtn.addEventListener('click', closeImportPreviewModal);
+if (importConfirmBtn) importConfirmBtn.addEventListener('click', confirmImportMerge);
+if (importModal) {
+    importModal.addEventListener('click', (e) => {
+        if (e.target === importModal) closeImportPreviewModal();
+    });
 }
 
 treasureIconBtn.addEventListener('click', openTreasureModal);
