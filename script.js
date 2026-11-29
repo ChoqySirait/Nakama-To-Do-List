@@ -45,12 +45,15 @@ const confirmModalMessage = document.getElementById('confirm-modal-message');
 const confirmTaskPreview = document.getElementById('confirm-task-preview');
 const confirmCancelBtn = document.getElementById('confirm-cancel-btn');
 const confirmAcceptBtn = document.getElementById('confirm-accept-btn');
+const exportBackupBtn = document.getElementById('export-backup-btn');
 
 const STORAGE_KEY = 'tasks_nakama_v2';
 const RECOVERY_STORAGE_KEY = 'tasks_nakama_v2_recovery';
 const MAX_TASK_LENGTH = 200;
 const VALID_PRIORITIES = new Set(['low', 'medium', 'high']);
 const PRIORITY_WEIGHT = { high: 3, medium: 2, low: 1 };
+const BACKUP_FORMAT = 'nakama-todo-backup';
+const BACKUP_VERSION = 1;
 
 let currentFilter = 'all';
 let searchQuery = '';
@@ -975,6 +978,63 @@ function clearCompletedTasks() {
     return true;
 }
 
+function buildBackupPayload(referenceDate = new Date()) {
+    const tasks = getTasks();
+    return {
+        format: BACKUP_FORMAT,
+        version: BACKUP_VERSION,
+        exportedAt: referenceDate.toISOString(),
+        tasks: tasks.map(t => ({
+            id: t.id,
+            text: t.text,
+            priority: t.priority,
+            dueDate: t.dueDate,
+            completed: Boolean(t.completed)
+        }))
+    };
+}
+
+function getBackupFilename(referenceDate = new Date()) {
+    return `nakama-todo-backup-${getLocalDateKey(referenceDate)}.json`;
+}
+
+function exportTasksToJson() {
+    let objectUrl = null;
+    try {
+        const now = new Date();
+        const payload = buildBackupPayload(now);
+        const jsonString = JSON.stringify(payload, null, 2);
+        const blob = new Blob([jsonString], { type: 'application/json;charset=utf-8' });
+        objectUrl = URL.createObjectURL(blob);
+
+        const link = document.createElement('a');
+        link.href = objectUrl;
+        link.download = getBackupFilename(now);
+        link.style.display = 'none';
+
+        if (document.body && typeof document.body.appendChild === 'function') {
+            document.body.appendChild(link);
+        }
+        link.click();
+        if (typeof link.remove === 'function') {
+            link.remove();
+        }
+
+        const msg = payload.tasks.length === 0
+            ? 'Cadangan kosong berhasil diekspor!'
+            : `${payload.tasks.length} misi berhasil diekspor ke JSON!`;
+        showToast(msg, 'fa-download');
+        return true;
+    } catch (e) {
+        showToast('Gagal mengekspor cadangan data.', 'fa-exclamation-triangle');
+        return false;
+    } finally {
+        if (objectUrl && typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function') {
+            URL.revokeObjectURL(objectUrl);
+        }
+    }
+}
+
 function updateProgress(tasks) {
     const total = tasks.length;
     const completed = tasks.filter(t => t.completed).length;
@@ -1332,6 +1392,10 @@ document.addEventListener('keydown', (e) => {
         closeConfirmDialog();
     }
 });
+
+if (exportBackupBtn) {
+    exportBackupBtn.addEventListener('click', exportTasksToJson);
+}
 
 treasureIconBtn.addEventListener('click', openTreasureModal);
 closeModalBtn.addEventListener('click', closeTreasureModal);
