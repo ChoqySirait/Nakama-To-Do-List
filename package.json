@@ -1,0 +1,14 @@
+{
+  "name": "nakama-to-do-list",
+  "version": "1.0.0",
+  "description": "One Piece themed To-Do List web application with Local Storage persistence, inline editing, smart sorting, Mission Overview, and JSON backup management.",
+  "private": true,
+  "scripts": {
+    "test": "node tests/test_tasks.js && node tests/test_tasks_03.js && node tests/test_tasks_04.js && node tests/test_tasks_05.js && node tests/test_tasks_06.js",
+    "test:core": "node tests/test_tasks.js",
+    "test:editing": "node tests/test_tasks_03.js",
+    "test:sorting": "node tests/test_tasks_04.js",
+    "test:dashboard": "node tests/test_tasks_05.js",
+    "test:backup": "node tests/test_tasks_06.js"
+  }
+}
