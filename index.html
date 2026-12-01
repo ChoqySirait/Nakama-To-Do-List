@@ -1,251 +1,389 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>🏴‍☠️ Nakama Quest Log | One Piece Edition</title>
-    
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Bungee+Inline&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bungee+Inline&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
+    />
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
-    <link rel="stylesheet" href="style.css">
-</head>
-<body>
-
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
     <div class="app-layout">
-        <main class="container">
-            <header class="header">
-                <div class="header-top">
-                    <div class="brand-badge"><span>GRAND LINE QUEST</span></div>
-                    <button id="treasure-icon-btn" class="treasure-icon-btn hidden" title="Buka Mini Game Harta Karun">
-                        <i class="fa-solid fa-gem"></i>
-                    </button>
-                </div>
-                <h1>DAFTAR TUGAS 📝</h1>
-                <p class="subtitle">Catat Petualangan & Misi Bajak Lautmu!</p>
-            </header>
+      <main class="container">
+        <header class="header">
+          <div class="header-top">
+            <div class="brand-badge"><span>GRAND LINE QUEST</span></div>
+            <button
+              id="treasure-icon-btn"
+              class="treasure-icon-btn hidden"
+              title="Buka Mini Game Harta Karun"
+            >
+              <i class="fa-solid fa-gem"></i>
+            </button>
+          </div>
+          <h1>DAFTAR TUGAS 📝</h1>
+          <p class="subtitle">Catat Petualangan & Misi Bajak Lautmu!</p>
+        </header>
 
-            <div class="progress-card">
-                <div class="progress-info">
-                    <span><i class="fa-solid fa-ship"></i> Progres Pelayaran</span>
-                    <span id="progress-text" class="status-highlight">0% Selesai</span>
-                </div>
-                <div class="progress-bar">
-                    <div id="progress-fill" class="progress-fill"></div>
-                </div>
+        <div class="progress-card">
+          <div class="progress-info">
+            <span><i class="fa-solid fa-ship"></i> Progres Pelayaran</span>
+            <span id="progress-text" class="status-highlight">0% Selesai</span>
+          </div>
+          <div class="progress-bar">
+            <div id="progress-fill" class="progress-fill"></div>
+          </div>
+        </div>
+
+        <section class="mission-overview" aria-label="Mission Overview">
+          <div class="overview-header">
+            <h2 class="overview-title">
+              <i class="fa-solid fa-compass" aria-hidden="true"></i> Mission
+              Overview
+            </h2>
+          </div>
+          <div class="overview-grid">
+            <article class="overview-card overview-total">
+              <div class="overview-icon">
+                <i class="fa-solid fa-scroll" aria-hidden="true"></i>
+              </div>
+              <div class="overview-content">
+                <span id="stat-total" class="overview-value">0</span>
+                <span class="overview-label">Total Misi</span>
+              </div>
+            </article>
+            <article class="overview-card overview-pending">
+              <div class="overview-icon">
+                <i class="fa-solid fa-anchor" aria-hidden="true"></i>
+              </div>
+              <div class="overview-content">
+                <span id="stat-pending" class="overview-value">0</span>
+                <span class="overview-label">Belum Selesai</span>
+              </div>
+            </article>
+            <article class="overview-card overview-completed">
+              <div class="overview-icon">
+                <i class="fa-solid fa-flag-checkered" aria-hidden="true"></i>
+              </div>
+              <div class="overview-content">
+                <span id="stat-completed" class="overview-value">0</span>
+                <span class="overview-label">Selesai</span>
+              </div>
+            </article>
+            <article class="overview-card overview-overdue">
+              <div class="overview-icon">
+                <i
+                  class="fa-solid fa-triangle-exclamation"
+                  aria-hidden="true"
+                ></i>
+              </div>
+              <div class="overview-content">
+                <span id="stat-overdue" class="overview-value">0</span>
+                <span class="overview-label">Terlambat</span>
+              </div>
+            </article>
+            <article
+              class="overview-card overview-today"
+              aria-label="Jatuh Tempo Hari Ini"
+            >
+              <div class="overview-icon">
+                <i class="fa-solid fa-hourglass-half" aria-hidden="true"></i>
+              </div>
+              <div class="overview-content">
+                <span id="stat-today" class="overview-value">0</span>
+                <span class="overview-label">Hari Ini</span>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <div class="input-card">
+          <div class="input-row main-row">
+            <div class="input-wrapper">
+              <i class="fa-solid fa-scroll input-icon"></i>
+              <input
+                type="text"
+                id="task-input"
+                maxlength="200"
+                placeholder="Tuliskan misi barumu, Nakama..."
+                autocomplete="off"
+              />
             </div>
-
-            <section class="mission-overview" aria-label="Mission Overview">
-                <div class="overview-header">
-                    <h2 class="overview-title"><i class="fa-solid fa-compass" aria-hidden="true"></i> Mission Overview</h2>
-                </div>
-                <div class="overview-grid">
-                    <article class="overview-card overview-total">
-                        <div class="overview-icon"><i class="fa-solid fa-scroll" aria-hidden="true"></i></div>
-                        <div class="overview-content">
-                            <span id="stat-total" class="overview-value">0</span>
-                            <span class="overview-label">Total Misi</span>
-                        </div>
-                    </article>
-                    <article class="overview-card overview-pending">
-                        <div class="overview-icon"><i class="fa-solid fa-anchor" aria-hidden="true"></i></div>
-                        <div class="overview-content">
-                            <span id="stat-pending" class="overview-value">0</span>
-                            <span class="overview-label">Belum Selesai</span>
-                        </div>
-                    </article>
-                    <article class="overview-card overview-completed">
-                        <div class="overview-icon"><i class="fa-solid fa-flag-checkered" aria-hidden="true"></i></div>
-                        <div class="overview-content">
-                            <span id="stat-completed" class="overview-value">0</span>
-                            <span class="overview-label">Selesai</span>
-                        </div>
-                    </article>
-                    <article class="overview-card overview-overdue">
-                        <div class="overview-icon"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></div>
-                        <div class="overview-content">
-                            <span id="stat-overdue" class="overview-value">0</span>
-                            <span class="overview-label">Terlambat</span>
-                        </div>
-                    </article>
-                    <article class="overview-card overview-today" aria-label="Jatuh Tempo Hari Ini">
-                        <div class="overview-icon"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i></div>
-                        <div class="overview-content">
-                            <span id="stat-today" class="overview-value">0</span>
-                            <span class="overview-label">Hari Ini</span>
-                        </div>
-                    </article>
-                </div>
-            </section>
-
-            <div class="input-card">
-                <div class="input-row main-row">
-                    <div class="input-wrapper">
-                        <i class="fa-solid fa-scroll input-icon"></i>
-                        <input type="text" id="task-input" maxlength="200" placeholder="Tuliskan misi barumu, Nakama..." autocomplete="off">
-                    </div>
-                    <button id="add-task-btn" class="btn-primary">
-                        <i class="fa-solid fa-plus"></i>
-                        <span>Tambah</span>
-                    </button>
-                </div>
-                <div class="input-row sub-row">
-                    <div class="select-wrapper">
-                        <i class="fa-solid fa-skull"></i>
-                        <select id="priority-select" title="Prioritas Misi">
-                            <option value="low">Low Bounty</option>
-                            <option value="medium" selected>Medium Bounty</option>
-                            <option value="high">High Bounty 🏴‍☠️</option>
-                        </select>
-                    </div>
-                    <div class="date-wrapper">
-                        <i class="fa-solid fa-calendar-day"></i>
-                        <input type="date" id="due-date-input" title="Tenggat Waktu">
-                    </div>
-                </div>
+            <button id="add-task-btn" class="btn-primary">
+              <i class="fa-solid fa-plus"></i>
+              <span>Tambah</span>
+            </button>
+          </div>
+          <div class="input-row sub-row">
+            <div class="select-wrapper">
+              <i class="fa-solid fa-skull"></i>
+              <select id="priority-select" title="Prioritas Misi">
+                <option value="low">Low Bounty</option>
+                <option value="medium" selected>Medium Bounty</option>
+                <option value="high">High Bounty 🏴‍☠️</option>
+              </select>
             </div>
-
-            <div class="control-bar">
-                <div class="search-box">
-                    <i class="fa-solid fa-magnifying-glass"></i>
-                    <input type="text" id="search-input" placeholder="Cari misi...">
-                </div>
-                <div class="control-actions">
-                    <div class="filter-group">
-                        <button class="filter-btn active" data-filter="all">Semua</button>
-                        <button class="filter-btn" data-filter="pending">Belum</button>
-                        <button class="filter-btn" data-filter="completed">Selesai</button>
-                    </div>
-                    <div class="sort-wrapper">
-                        <i class="fa-solid fa-arrow-down-wide-short" aria-hidden="true"></i>
-                        <select id="sort-select" aria-label="Urutkan misi" title="Urutkan Misi">
-                            <option value="manual" selected>Urutan manual</option>
-                            <option value="deadline">Tenggat terdekat</option>
-                            <option value="priority-desc">Prioritas tertinggi</option>
-                            <option value="priority-asc">Prioritas terendah</option>
-                        </select>
-                    </div>
-                </div>
+            <div class="date-wrapper">
+              <i class="fa-solid fa-calendar-day"></i>
+              <input type="date" id="due-date-input" title="Tenggat Waktu" />
             </div>
+          </div>
+        </div>
 
-            <div id="empty-state" class="empty-state">
-                <div class="empty-icon-wrapper">
-                    <i class="fa-solid fa-anchor"></i>
-                </div>
-                <h3>Belum Ada Misi Ditambahkan!</h3>
-                <p>Laut tenang tanpa rintangan. Tambahkan tugas baru untuk memulai pelayaran!</p>
+        <div class="control-bar">
+          <div class="search-box">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="text" id="search-input" placeholder="Cari misi..." />
+          </div>
+          <div class="control-actions">
+            <div class="filter-group">
+              <button class="filter-btn active" data-filter="all">Semua</button>
+              <button class="filter-btn" data-filter="pending">Belum</button>
+              <button class="filter-btn" data-filter="completed">
+                Selesai
+              </button>
             </div>
-
-            <ul id="todo-list" class="todo-list"></ul>
-
-            <footer class="stats-footer">
-                <span id="items-left"><strong id="pending-count">0</strong> misi tersisa</span>
-                <button id="clear-completed-btn" class="clear-btn">
-                    <i class="fa-solid fa-broom"></i> Bersihkan Selesai
-                </button>
-            </footer>
-
-            <div class="backup-bar" aria-label="Cadangan Data">
-                <button type="button" id="export-backup-btn" class="backup-btn" title="Unduh seluruh misi sebagai file JSON">
-                    <i class="fa-solid fa-download" aria-hidden="true"></i> Ekspor Cadangan
-                </button>
-                <button type="button" id="import-backup-btn" class="backup-btn" title="Impor dan gabungkan misi dari file cadangan JSON">
-                    <i class="fa-solid fa-file-import" aria-hidden="true"></i> Impor Cadangan
-                </button>
-                <input type="file" id="import-file-input" class="visually-hidden" accept=".json,application/json" aria-label="Pilih file cadangan JSON untuk digabungkan dengan tugas yang ada">
+            <div class="sort-wrapper">
+              <i
+                class="fa-solid fa-arrow-down-wide-short"
+                aria-hidden="true"
+              ></i>
+              <select
+                id="sort-select"
+                aria-label="Urutkan misi"
+                title="Urutkan Misi"
+              >
+                <option value="manual" selected>Urutan manual</option>
+                <option value="deadline">Tenggat terdekat</option>
+                <option value="priority-desc">Prioritas tertinggi</option>
+                <option value="priority-asc">Prioritas terendah</option>
+              </select>
             </div>
-        </main>
+          </div>
+        </div>
+
+        <div id="empty-state" class="empty-state">
+          <div class="empty-icon-wrapper">
+            <i class="fa-solid fa-anchor"></i>
+          </div>
+          <h3>Belum Ada Misi Ditambahkan!</h3>
+          <p>
+            Laut tenang tanpa rintangan. Tambahkan tugas baru untuk memulai
+            pelayaran!
+          </p>
+        </div>
+
+        <ul id="todo-list" class="todo-list"></ul>
+
+        <footer class="stats-footer">
+          <span id="items-left"
+            ><strong id="pending-count">0</strong> misi tersisa</span
+          >
+          <button id="clear-completed-btn" class="clear-btn">
+            <i class="fa-solid fa-broom"></i> Bersihkan Selesai
+          </button>
+        </footer>
+
+        <div class="backup-bar" aria-label="Cadangan Data">
+          <button
+            type="button"
+            id="export-backup-btn"
+            class="backup-btn"
+            title="Unduh seluruh misi sebagai file JSON"
+          >
+            <i class="fa-solid fa-download" aria-hidden="true"></i> Ekspor
+            Cadangan
+          </button>
+          <button
+            type="button"
+            id="import-backup-btn"
+            class="backup-btn"
+            title="Impor dan gabungkan misi dari file cadangan JSON"
+          >
+            <i class="fa-solid fa-file-import" aria-hidden="true"></i> Impor
+            Cadangan
+          </button>
+          <input
+            type="file"
+            id="import-file-input"
+            class="visually-hidden"
+            accept=".json,application/json"
+            aria-label="Pilih file cadangan JSON untuk digabungkan dengan tugas yang ada"
+          />
+        </div>
+      </main>
     </div>
 
     <!-- MODAL MINI GAME HD & HADIAH RANDOM -->
     <div id="treasure-modal" class="modal-overlay hidden">
-        <div class="modal-card">
-            <button id="close-modal-btn" class="close-modal">&times;</button>
+      <div class="modal-card">
+        <button id="close-modal-btn" class="close-modal">&times;</button>
 
-            <!-- INTRO MODAL -->
-            <div id="treasure-intro" class="modal-content-state">
-                <div class="treasure-chest-icon">
-                    <i class="fa-solid fa-box-open"></i>
-                </div>
-                <h2>HARTA KARUN TERBUKA! 🏴‍☠️✨</h2>
-                <p>Selamat Nakama! Seluruh misi di peta pelayaran telah selesai. Kemudikan Kapal Thousand Sunny 3D dan hancurkan kapal musuh untuk mendapatkan Hadiah Rahasia!</p>
-                <button id="play-game-btn" class="btn-treasure">
-                    <i class="fa-solid fa-crosshairs"></i> MULAI PERTEMPURAN LAUT HD
-                </button>
-            </div>
-
-            <!-- GAME CANVAS CONTAINER -->
-            <div id="treasure-game-container" class="modal-content-state hidden">
-                <div class="game-header">
-                    <div class="game-stat"><i class="fa-solid fa-clock"></i> <span id="game-timer-val">30</span>s</div>
-                    <div class="game-stat"><i class="fa-solid fa-trophy"></i> <span id="game-score-val">0</span> Berry</div>
-                </div>
-                <p class="game-hint">🖱️ Geser Mouse / Keyboard [A/D] untuk Kemudi. Klik untuk Menembak Meriam!</p>
-                <div class="canvas-wrapper">
-                    <canvas id="gameCanvas" width="400" height="280"></canvas>
-                </div>
-
-                <!-- GAME OVER & REWARD BOX -->
-                <div id="game-over-box" class="game-over-box hidden">
-                    <h4 id="game-rank-title">Gelar: Supernova Captain</h4>
-                    <p id="game-final-score">Poin Bounty: 0 Berry</p>
-                    
-                    <div id="reward-section" class="reward-section hidden">
-                        <div class="reward-badge"><i class="fa-solid fa-gift"></i> HADIAH RAHASIA DIDAPATKAN!</div>
-                        <h5 id="reward-title">Manga One Piece Chapter Terbaru</h5>
-                        <p id="reward-desc">Kamu memenangkan akses membaca Manga resmi di MangaPlus!</p>
-                        <a id="reward-link" href="#" target="_blank" rel="noopener noreferrer" class="btn-reward-link">
-                            <i class="fa-solid fa-arrow-up-right-from-square"></i> Buka Hadiah Sekarang
-                        </a>
-                    </div>
-                </div>
-
-                <button id="restart-game-btn" class="btn-secondary">
-                    <i class="fa-solid fa-rotate-right"></i> Main Lagi
-                </button>
-            </div>
+        <!-- INTRO MODAL -->
+        <div id="treasure-intro" class="modal-content-state">
+          <div class="treasure-chest-icon">
+            <i class="fa-solid fa-box-open"></i>
+          </div>
+          <h2>HARTA KARUN TERBUKA! 🏴‍☠️✨</h2>
+          <p>
+            Selamat Nakama! Seluruh misi di peta pelayaran telah selesai.
+            Kemudikan Kapal Thousand Sunny 3D dan hancurkan kapal musuh untuk
+            mendapatkan Hadiah Rahasia!
+          </p>
+          <button id="play-game-btn" class="btn-treasure">
+            <i class="fa-solid fa-crosshairs"></i> MULAI PERTEMPURAN LAUT HD
+          </button>
         </div>
+
+        <!-- GAME CANVAS CONTAINER -->
+        <div id="treasure-game-container" class="modal-content-state hidden">
+          <div class="game-header">
+            <div class="game-stat">
+              <i class="fa-solid fa-clock"></i>
+              <span id="game-timer-val">30</span>s
+            </div>
+            <div class="game-stat">
+              <i class="fa-solid fa-trophy"></i>
+              <span id="game-score-val">0</span> Berry
+            </div>
+          </div>
+          <p class="game-hint">
+            🖱️ Geser Mouse / Keyboard [A/D] untuk Kemudi. Klik untuk Menembak
+            Meriam!
+          </p>
+          <div class="canvas-wrapper">
+            <canvas id="gameCanvas" width="400" height="280"></canvas>
+          </div>
+
+          <!-- GAME OVER & REWARD BOX -->
+          <div id="game-over-box" class="game-over-box hidden">
+            <h4 id="game-rank-title">Gelar: Supernova Captain</h4>
+            <p id="game-final-score">Poin Bounty: 0 Berry</p>
+
+            <div id="reward-section" class="reward-section hidden">
+              <div class="reward-badge">
+                <i class="fa-solid fa-gift"></i> HADIAH RAHASIA DIDAPATKAN!
+                KERENN!
+              </div>
+              <h5 id="reward-title">Manga One Piece Chapter Terbaru</h5>
+              <p id="reward-desc">
+                Kamu memenangkan akses membaca Manga resmi di MangaPlus!
+              </p>
+              <a
+                id="reward-link"
+                href="#"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn-reward-link"
+              >
+                <i class="fa-solid fa-arrow-up-right-from-square"></i> Buka
+                Hadiah Sekarang
+              </a>
+            </div>
+          </div>
+
+          <button id="restart-game-btn" class="btn-secondary">
+            <i class="fa-solid fa-rotate-right"></i> Main Lagi
+          </button>
+        </div>
+      </div>
     </div>
 
-    <div id="confirm-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title" aria-describedby="confirm-modal-message">
-        <div class="modal-card confirm-modal-card">
-            <button type="button" id="confirm-close-btn" class="close-modal" aria-label="Tutup dialog">&times;</button>
-            <div class="confirm-icon-wrapper" aria-hidden="true">
-                <i class="fa-solid fa-triangle-exclamation"></i>
-            </div>
-            <h2 id="confirm-modal-title">Konfirmasi Hapus</h2>
-            <p id="confirm-modal-message" class="confirm-message"></p>
-            <div id="confirm-task-preview" class="confirm-task-preview hidden"></div>
-            <div class="confirm-actions">
-                <button type="button" id="confirm-cancel-btn" class="btn-secondary">Batal</button>
-                <button type="button" id="confirm-accept-btn" class="btn-danger">Hapus</button>
-            </div>
+    <div
+      id="confirm-modal"
+      class="modal-overlay hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="confirm-modal-title"
+      aria-describedby="confirm-modal-message"
+    >
+      <div class="modal-card confirm-modal-card">
+        <button
+          type="button"
+          id="confirm-close-btn"
+          class="close-modal"
+          aria-label="Tutup dialog"
+        >
+          &times;
+        </button>
+        <div class="confirm-icon-wrapper" aria-hidden="true">
+          <i class="fa-solid fa-triangle-exclamation"></i>
         </div>
+        <h2 id="confirm-modal-title">Konfirmasi Hapus</h2>
+        <p id="confirm-modal-message" class="confirm-message"></p>
+        <div
+          id="confirm-task-preview"
+          class="confirm-task-preview hidden"
+        ></div>
+        <div class="confirm-actions">
+          <button type="button" id="confirm-cancel-btn" class="btn-secondary">
+            Batal
+          </button>
+          <button type="button" id="confirm-accept-btn" class="btn-danger">
+            Hapus
+          </button>
+        </div>
+      </div>
     </div>
 
-    <div id="import-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="import-modal-title" aria-describedby="import-summary">
-        <div class="modal-card import-modal-card">
-            <button type="button" id="import-close-btn" class="close-modal" aria-label="Tutup pratinjau impor">&times;</button>
-            <div class="import-icon-wrapper" aria-hidden="true">
-                <i class="fa-solid fa-file-import"></i>
-            </div>
-            <h2 id="import-modal-title">Pratinjau Impor Cadangan</h2>
-            <div id="import-status-badge" class="import-status-badge"></div>
-            <p id="import-summary" class="import-summary"></p>
-            <p class="import-merge-note">Mode gabung (merge): tugas yang sudah ada tetap dipertahankan dan tidak akan ditimpa.</p>
-            <div class="import-actions">
-                <button type="button" id="import-cancel-btn" class="btn-secondary">Batal</button>
-                <button type="button" id="import-confirm-btn" class="btn-primary">Impor Sekarang</button>
-            </div>
+    <div
+      id="import-modal"
+      class="modal-overlay hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="import-modal-title"
+      aria-describedby="import-summary"
+    >
+      <div class="modal-card import-modal-card">
+        <button
+          type="button"
+          id="import-close-btn"
+          class="close-modal"
+          aria-label="Tutup pratinjau impor"
+        >
+          &times;
+        </button>
+        <div class="import-icon-wrapper" aria-hidden="true">
+          <i class="fa-solid fa-file-import"></i>
         </div>
+        <h2 id="import-modal-title">Pratinjau Impor Cadangan</h2>
+        <div id="import-status-badge" class="import-status-badge"></div>
+        <p id="import-summary" class="import-summary"></p>
+        <p class="import-merge-note">
+          Mode gabung (merge): tugas yang sudah ada tetap dipertahankan dan
+          tidak akan ditimpa.
+        </p>
+        <div class="import-actions">
+          <button type="button" id="import-cancel-btn" class="btn-secondary">
+            Batal
+          </button>
+          <button type="button" id="import-confirm-btn" class="btn-primary">
+            Impor Sekarang
+          </button>
+        </div>
+      </div>
     </div>
 
-    <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+    <div
+      id="toast-container"
+      class="toast-container"
+      aria-live="polite"
+      aria-atomic="true"
+    ></div>
     <p class="watermark">Roronoa Choqy S ⚔︎</p>
 
     <script src="script.js"></script>
-</body>
+  </body>
 </html>
